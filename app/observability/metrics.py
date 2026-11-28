@@ -1,7 +1,17 @@
-"""Métricas no formato do Prometheus, expostas em /metrics."""
+"""Métricas no formato do Prometheus, servidas numa porta separada da aplicação.
 
-from fastapi import APIRouter, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+A porta da aplicação (8000) é a que o Ingress publica na internet. As métricas
+ficam num servidor HTTP à parte (METRICS_PORT, padrão 9000), que o Ingress não
+conhece: só quem está dentro do cluster (o Prometheus) consegue ler. Assim o
+/metrics não é escondido por uma regra; ele simplesmente não existe na porta pública.
+"""
+
+import logging
+from wsgiref.simple_server import WSGIServer
+
+from prometheus_client import Counter, Gauge, Histogram, start_http_server
+
+logger = logging.getLogger(__name__)
 
 # --- Método RED: Rate, Errors, Duration ---
 
@@ -29,9 +39,8 @@ LINKS_CREATED = Counter("links_created", "Total de links curtos criados")
 REDIRECTS = Counter("redirects", "Total de redirecionamentos realizados")
 
 
-router = APIRouter(include_in_schema=False)
-
-
-@router.get("/metrics")
-def metrics() -> Response:
-    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+def start_metrics_server(port: int) -> WSGIServer:
+    """Sobe o servidor de métricas numa thread própria. Porta 0: o sistema escolhe uma livre."""
+    server, _thread = start_http_server(port, addr="0.0.0.0")
+    logger.info("métricas disponíveis", extra={"metrics_port": server.server_port})
+    return server
