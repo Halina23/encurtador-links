@@ -43,6 +43,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
+      # Métricas numa porta separada (em produção, só o Prometheus acessa).
+      - "127.0.0.1:${METRICS_PORT:-9000}:9000"
     depends_on:
       migrate:
         condition: service_completed_successfully

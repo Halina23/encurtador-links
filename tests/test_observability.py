@@ -1,22 +1,38 @@
 import io
 import json
 import logging
+import urllib.request
 
 from prometheus_client import REGISTRY
 
 from app.observability.logging import create_handler, request_id_var
+from app.observability.metrics import start_metrics_server
 
 
 def _sample(name: str, labels: dict | None = None) -> float:
     return REGISTRY.get_sample_value(name, labels or {}) or 0.0
 
 
-def test_metrics_expoe_formato_prometheus(client):
+def test_metrics_nao_existe_na_porta_da_aplicacao(client):
+    # A porta da aplicação é a que o Ingress publica: as métricas não podem estar nela.
     response = client.get("/metrics")
 
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/plain")
-    assert "http_requests_total" in response.text
+    assert response.status_code == 404
+    assert "http_requests_total" not in response.text
+
+
+def test_servidor_de_metricas_expoe_formato_prometheus():
+    server = start_metrics_server(0)  # porta livre escolhida pelo sistema
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/metrics") as r:
+            corpo = r.read().decode()
+            assert r.status == 200
+            assert r.headers["Content-Type"].startswith("text/plain")
+        assert "http_requests_total" in corpo
+        assert "links_created_total" in corpo
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_requisicao_incrementa_contador_com_rota_modelo(client):

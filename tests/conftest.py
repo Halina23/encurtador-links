@@ -7,6 +7,9 @@ os.environ.setdefault(
     "DATABASE_URL",
     "postgresql+psycopg://encurtador:encurtador@localhost:5432/encurtador_test",
 )
+# Porta 0: o sistema escolhe uma porta livre para o servidor de métricas, sem
+# conflitar com uma aplicação rodando na 9000.
+os.environ.setdefault("METRICS_PORT", "0")
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

@@ -16,9 +16,10 @@ from app.observability.metrics import (
 
 logger = logging.getLogger("app.access")
 
-# Chamadas automáticas e frequentes (Prometheus e probes do Kubernetes).
-# Continuam sendo medidas, mas não geram log, para não poluir.
-QUIET_PATHS = {"/metrics", "/health", "/ready"}
+# Chamadas automáticas e frequentes (probes do Kubernetes). Continuam sendo
+# medidas, mas não geram log, para não poluir. O /metrics não passa por aqui:
+# ele fica no servidor de métricas, em outra porta.
+QUIET_PATHS = {"/health", "/ready"}
 
 
 def _route_template(request: Request) -> str:

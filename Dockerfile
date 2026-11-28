@@ -49,8 +49,9 @@ COPY app ./app
 # Numérico para o Kubernetes conseguir verificar que não é root (runAsNonRoot).
 USER 1000:1000
 
-# Apenas documenta a porta. Quem publica de fato é o "-p" ou o Compose.
-EXPOSE 8000
+# Apenas documenta as portas. Quem publica de fato é o "-p" ou o Compose.
+# 8000: a aplicação. 9000: as métricas (só para o Prometheus, nunca no Ingress).
+EXPOSE 8000 9000
 
 # Exec form: o uvicorn é o processo principal e recebe o SIGTERM direto,
 # permitindo o encerramento gracioso (graceful shutdown).
