@@ -1,6 +1,6 @@
 # 0002 - Estrutura de pastas
 
-- **Status:** Aceita
+- **Status:** Aceita (a parte de `deploy/` foi substituída pela [0008](0008-deploy-no-repositorio-da-plataforma.md))
 - **Data:** 2026-10-15
 
 ## Contexto

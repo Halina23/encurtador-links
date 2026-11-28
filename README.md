@@ -6,10 +6,29 @@ Um mini Bit.ly: você cola um link comprido e recebe um link curto. Cada acesso
 ao link curto redireciona para o destino e registra o clique (data e hora).
 
 Este é um projeto de estudo de **DevOps**. A aplicação é simples de propósito:
-o foco está em como ela é empacotada, testada, observada e entregue. O projeto
-evolui em fases, do localhost até um cluster Kubernetes com GitOps.
+o foco está em como ela é empacotada, testada, observada e entregue. Ele evoluiu
+em fases, do localhost até um cluster Kubernetes na AWS com GitOps.
 
-## Arquitetura (Fase 1)
+**Em produção**, o encurtador roda na
+[plataforma GitOps na AWS](https://github.com/Halina23/gitops-pipeline-com-gate-de-qualidade)
+(outro repositório): k3s, Argo CD, HTTPS com Let's Encrypt, segredos no OpenBao e
+observabilidade completa, com métricas, logs e traces no Grafana e alertas por e-mail.
+
+## Destaques
+
+- **Container enxuto e seguro:** imagem multi-stage, usuário não-root, base fixada
+  por digest e scan de vulnerabilidades (Trivy) no CI.
+- **Testes contra um PostgreSQL de verdade**, com as migrations aplicadas e
+  desfeitas a cada rodada.
+- **Observável desde o código:** logs JSON com `request_id` e `trace_id`,
+  métricas RED e traces OpenTelemetry da requisição e de cada consulta ao banco.
+- **Pronto para Kubernetes:** probes de liveness e readiness separadas, métricas
+  numa porta própria (fora da internet) e links corretos atrás de proxy HTTPS.
+- **Testado sob carga** com k6: sem falhas até 150 usuários simultâneos.
+
+## Arquitetura
+
+### Local (Docker Compose)
 
 ```
               ┌──────────────── Docker Compose ─────────────────┐
@@ -29,6 +48,20 @@ navegador ───►│  app (FastAPI)  ──►  db (PostgreSQL 18)         
 | Observabilidade | Logs em JSON, métricas no formato Prometheus |
 | Qualidade | pytest, Ruff, Hadolint, pre-commit |
 | CI | GitHub Actions, Trivy, Dependabot, GHCR |
+
+### Em produção (AWS)
+
+```
+navegador ─https─► Traefik ─► encurtador ─► PostgreSQL
+                                 │  :9000/metrics ──► Prometheus ─► Grafana / Alertmanager
+                                 │  logs (stdout)  ──► Alloy ─► Loki
+                                 │  traces (OTLP)  ──► Alloy ─► Tempo
+           senha do banco: OpenBao ─► External Secrets ─► Secret do Kubernetes
+```
+
+O CI deste repositório publica a imagem no GHCR; o repositório da plataforma
+escolhe qual versão roda e o Argo CD aplica
+([ADR 0008](docs/decisoes/0008-deploy-no-repositorio-da-plataforma.md)).
 
 ## Como rodar
 
@@ -148,7 +181,8 @@ A cada push, o [workflow](.github/workflows/ci.yml) roda:
 3. **Build + Trivy:** build da imagem e scan de vulnerabilidades; reprova se
    houver CRITICAL com correção disponível
 
-Na `main`, a imagem é publicada no GitHub Container Registry:
+Na `main`, a imagem é publicada no GitHub Container Registry com a tag
+`sha-<commit>` (a que vai para produção) e `latest`:
 
 ```bash
 docker pull ghcr.io/halina23/encurtador-links:latest
@@ -163,7 +197,6 @@ PRs semanais para Python, Docker e GitHub Actions.
 app/                  aplicação (rotas, modelos, observabilidade, template)
 migrations/           migrations do banco (Alembic)
 tests/                testes (pytest)
-deploy/               infraestrutura das próximas fases
 docs/decisoes/        ADRs (registro de decisões)
 .github/              CI, Dependabot e template de PR
 ```
@@ -173,13 +206,17 @@ docs/decisoes/        ADRs (registro de decisões)
 As escolhas do projeto estão registradas como ADRs em
 [`docs/decisoes/`](docs/decisoes/).
 
-## Roadmap
+## Fases do projeto
 
 - [x] **Fase 1:** aplicação no localhost com Docker Compose, testes,
   observabilidade básica e CI
-- [ ] **Fase 2:** deploy em VPS com Ansible e migração para K3s
-- [ ] **Fase 3:** Prometheus, Grafana, Loki, Tempo (OpenTelemetry),
-  alertas no Telegram e testes de carga com k6
-- [ ] **Fase 4:** Argo CD (GitOps), OpenBao (segredos) e OpenTofu (DNS)
+- [x] **Fase 2:** deploy em Kubernetes (k3s) na AWS, criado com OpenTofu e
+  Ansible e entregue por GitOps com Argo CD (no lugar da VPS prevista)
+- [x] **Fase 3:** Prometheus, Grafana, Loki, Tempo (OpenTelemetry), alertas por
+  e-mail e testes de carga com k6
+- [x] **Fase 4:** HTTPS com cert-manager e Let's Encrypt, e segredos no OpenBao
+  com External Secrets Operator
 
-Detalhes em [`deploy/README.md`](deploy/README.md).
+A infraestrutura de todas as fases, os incidentes documentados e as simulações de
+falha estão no
+[repositório da plataforma](https://github.com/Halina23/gitops-pipeline-com-gate-de-qualidade).
