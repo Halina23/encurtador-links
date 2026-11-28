@@ -16,7 +16,7 @@ evolui em fases, do localhost até um cluster Kubernetes com GitOps.
 navegador ───►│  app (FastAPI)  ──►  db (PostgreSQL 18)          │
  :8000        │      ▲                   ▲                       │
               │      │                   │  migrate (Alembic)    │
-              │  /metrics, /health       │  roda e termina       │
+              │  /health, :9000/metrics  │  roda e termina       │
               └──────────────────────────────────────────────────┘
 ```
 
@@ -56,8 +56,11 @@ migrations rodam e só então a aplicação inicia.
 | `GET /{code}` | Redireciona (307) e registra o clique |
 | `GET /health` | Liveness: o processo está respondendo |
 | `GET /ready` | Readiness: o banco está acessível |
-| `GET /metrics` | Métricas no formato Prometheus |
 | `GET /docs` | Documentação interativa da API |
+
+As métricas (formato Prometheus) ficam numa **porta separada**:
+`http://localhost:9000/metrics`. A porta da aplicação é a que fica pública na
+internet; a de métricas só é acessível de dentro do cluster, pelo Prometheus.
 
 ### Configuração
 
@@ -71,6 +74,7 @@ Variáveis lidas do `.env` (modelo em [`.env.example`](.env.example)):
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Para onde enviar os traces (OTLP/HTTP, ex.: `http://alloy:4318`). Vazio: traces desligados | vazio |
 | `OTEL_SERVICE_NAME` | Nome do serviço nos traces | `encurtador` |
 | `APP_PORT` | Porta da sua máquina onde a aplicação fica acessível | `8000` |
+| `METRICS_PORT` | Porta do servidor de métricas (na sua máquina, no Compose; e dentro do container) | `9000` |
 
 ## Desenvolvimento
 
@@ -121,7 +125,7 @@ do repositório da plataforma.
 ## Observabilidade
 
 - **Logs:** JSON no stdout, com `request_id` e `trace_id` em todos os logs de
-  uma mesma requisição. As chamadas a `/health`, `/ready` e `/metrics` não geram log.
+  uma mesma requisição. As chamadas a `/health` e `/ready` não geram log.
 - **Traces** (OpenTelemetry): cada requisição vira um trace, com um span para o
   HTTP e um span filho para cada consulta ao banco, enviados por OTLP. O
   `trace_id` nos logs liga um log ao trace dele (no Grafana: Loki → Tempo). Se o
