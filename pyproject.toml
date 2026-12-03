@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
-    "fastapi>=0.164.0",
+    "fastapi>=0.165.0",
     # Exigido pela instrumentação do SQLAlchemy (OpenTelemetry), que importa o
     # módulo asyncio do SQLAlchemy; na 2.1 o greenlet deixou de vir junto.
     "greenlet>=3.5.6",
@@ -27,7 +27,7 @@ dev = [
     "httpx2>=2.16.2",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
-    "ruff>=0.17.5",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
